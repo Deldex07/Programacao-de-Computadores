@@ -1,0 +1,167 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Estacao {
+    int id;
+    char bairro[50];
+    char defeito[50];
+    struct Estacao *prox;
+} Estacao;
+
+Estacao *cria_lista(void);
+void carregar(Estacao *lista);
+void remover_id(Estacao *lista, int id);
+void imprimir_lista(Estacao *lista);
+void salvar(Estacao *lista);
+void liberar_lista(Estacao *lista);
+
+int main(void)
+{
+    Estacao *lista;
+    int id;
+
+    lista = cria_lista();
+
+    carregar(lista);
+
+    printf("Digite o ID que deseja remover: ");
+    scanf("%d", &id);
+
+    remover_id(lista, id);
+    imprimir_lista(lista);
+    salvar(lista);
+
+    liberar_lista(lista);
+
+    return 0;
+}
+
+Estacao *cria_lista(void)
+{
+    Estacao *lista = (Estacao *)malloc(sizeof(Estacao));
+    lista->prox = NULL;
+    return lista;
+}
+
+void carregar(Estacao *lista)
+{
+    FILE *f = fopen("defeitos_pendentes.txt", "r");
+    if (!f)
+    {
+        printf("Erro ao abrir defeitos_pendentes.txt\n");
+        return;
+    }
+
+    while (1)
+    {
+        Estacao *novo = (Estacao *)malloc(sizeof(Estacao));
+        if (!novo)
+        {
+            printf("Erro ao alocar memoria\n");
+            fclose(f);
+            return;
+        }
+
+        if (fscanf(f, "%d %49s %49s",
+                   &novo->id,
+                   novo->bairro,
+                   novo->defeito) != 3)
+        {
+            free(novo);
+            break;
+        }
+
+        novo->prox = NULL;
+
+        Estacao *ant = lista;
+        Estacao *atual = lista->prox;
+
+        while (atual != NULL && novo->id > atual->id)
+        {
+            ant = atual;
+            atual = atual->prox;
+        }
+
+        novo->prox = atual;
+        ant->prox = novo;
+    }
+
+    fclose(f);
+}
+
+void imprimir_lista(Estacao *lista)
+{
+    Estacao *p = lista->prox;
+
+    if (p == NULL)
+    {
+        printf("Lista vazia.\n");
+        return;
+    }
+
+    while (p != NULL)
+    {
+        printf("ID: %d | Bairro: %s | Defeito: %s\n",
+               p->id,
+               p->bairro,
+               p->defeito);
+        p = p->prox;
+    }
+}
+
+void remover_id(Estacao *lista, int id)
+{
+    Estacao *ant = lista;
+    Estacao *atual = lista->prox;
+
+    while (atual != NULL && atual->id != id)
+    {
+        ant = atual;
+        atual = atual->prox;
+    }
+
+    if (atual == NULL)
+    {
+        printf("ID %d nao encontrado.\n", id);
+        return;
+    }
+
+    ant->prox = atual->prox;
+    free(atual);
+
+    printf("ID %d removido com sucesso.\n", id);
+}
+
+void salvar(Estacao *lista)
+{
+    FILE *f = fopen("defeitos_pendentes.txt", "w");
+    if (!f)
+    {
+        printf("Erro ao salvar arquivo\n");
+        return;
+    }
+
+    Estacao *p = lista->prox;
+    while (p != NULL)
+    {
+        fprintf(f, "%d %s %s\n",
+                p->id,
+                p->bairro,
+                p->defeito);
+        p = p->prox;
+    }
+
+    fclose(f);
+}
+
+void liberar_lista(Estacao *lista)
+{
+    Estacao *atual = lista;
+    while (atual != NULL)
+    {
+        Estacao *tmp = atual;
+        atual = atual->prox;
+        free(tmp);
+    }
+}
